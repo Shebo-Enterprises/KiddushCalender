@@ -307,6 +307,10 @@ async function renderCalendar(container, configData) {
         const modalBody = document.getElementById('kModalBody');
         if (!modalBody) return;
         modalBody.innerHTML = '<p>Loading form...</p>';
+        // Open right away so the click has visible feedback while the form loads
+        if (window.jQuery) {
+            window.jQuery('#kModal').modal('show');
+        }
 
         // Merge in payment settings from an existing "form" config if current config lacks them
         let mergedConfig = { ...configData };
@@ -350,10 +354,6 @@ async function renderCalendar(container, configData) {
                     shabbosSelect.dispatchEvent(new Event('change'));
                 }
             }
-        }
-        // Show the modal
-        if (window.jQuery) {
-            window.jQuery('#kModal').modal('show');
         }
     }
 
@@ -402,7 +402,7 @@ async function renderCalendar(container, configData) {
                     const sponsorsList = approvedSponsorshipsMap.get(item.id);
                     let sponsorsHtml = `<p class="list-group-item-text" style="color: #c09853;"><strong>Open for Sponsorship</strong></p>`;
                     if (sponsorsList && sponsorsList.length > 0) {
-                        const sponsorItems = sponsorsList.map(s => `<li>${s.sponsorName}${s.occasion ? ` - ${s.occasion}` : ''}</li>`).join('');
+                        const sponsorItems = sponsorsList.map(s => `<li>${escapeHtml(s.sponsorName)}${s.occasion ? ` - ${escapeHtml(s.occasion)}` : ''}</li>`).join('');
                         sponsorsHtml = `<p class="list-group-item-text" style="color: green;"><strong>Sponsored by:</strong></p><ul class="list-unstyled" style="padding-left: 20px;">${sponsorItems}</ul>`;
                     }
                     const descriptionHtml = item.type === 'custom' && item.description ? `<p class="list-group-item-text text-muted"><small>${item.description}</small></p>` : '';
@@ -466,8 +466,8 @@ async function renderCalendar(container, configData) {
                 return `
                     <div class="list-group-item">
                         <h4 class="list-group-item-heading">${s.parsha || 'Kiddush'} - ${formattedDate}</h4>
-                        <p class="list-group-item-text"><strong>Sponsored by:</strong> ${s.sponsorName}</p>
-                        ${s.occasion ? `<p class="list-group-item-text"><strong>For:</strong> ${s.occasion}</p>` : ''}
+                        <p class="list-group-item-text"><strong>Sponsored by:</strong> ${escapeHtml(s.sponsorName)}</p>
+                        ${s.occasion ? `<p class="list-group-item-text"><strong>For:</strong> ${escapeHtml(s.occasion)}</p>` : ''}
                     </div>
                 `;
             }).join('');

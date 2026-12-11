@@ -57,23 +57,20 @@ async function getUpcomingShabbosim(numberOfWeeks = 12) {
     const upcomingShabbosim = [];
     const today = new Date();
 
+    // Ask for all the weeks at once rather than one after another
+    const requests = [];
     for (let i = 0; i < numberOfWeeks; i++) {
         const targetDate = new Date(today);
         targetDate.setDate(today.getDate() + (i * 7));
-        
-        // Ensure we are targeting a day that will reliably get us the *next* Shabbat if today is Shabbat.
-        // For instance, by setting it to Sunday of the current week iteration.
-        // Or, getShabbatInfoForDate should be robust enough.
-        // Let's assume getShabbatInfoForDate correctly finds the Shabbat for the week of targetDate.
-
-        const shabbatInfo = await getShabbatInfoForDate(targetDate);
-        if (shabbatInfo && shabbatInfo.shabbatDate) {
-            // Avoid duplicates if multiple calls in a week resolve to the same Shabbat
-            if (!upcomingShabbosim.find(s => s.shabbatDate === shabbatInfo.shabbatDate)) {
-                upcomingShabbosim.push(shabbatInfo);
-            }
-        }
+        requests.push(getShabbatInfoForDate(targetDate));
     }
+
+    (await Promise.all(requests)).forEach(shabbatInfo => {
+        // Skip failures, and avoid duplicates if two requests resolve to the same Shabbat
+        if (shabbatInfo?.shabbatDate && !upcomingShabbosim.find(s => s.shabbatDate === shabbatInfo.shabbatDate)) {
+            upcomingShabbosim.push(shabbatInfo);
+        }
+    });
     return upcomingShabbosim.sort((a, b) => new Date(a.shabbatDate) - new Date(b.shabbatDate)); // Ensure sorted
 }
 

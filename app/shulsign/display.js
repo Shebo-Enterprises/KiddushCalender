@@ -190,8 +190,8 @@ async function loadSignageData(userId, speedInSeconds, settings) {
                         <h2 style="font-size: 1.5em; color: #3498db;">${title}</h2>
                         <hr>
                         <p>Sponsored by:</p>
-                        <div class="sponsor-name">${item.sponsorName}</div>
-                        ${item.occasion ? `<div class="occasion-text">"${item.occasion}"</div>` : ''}
+                        <div class="sponsor-name">${esc(item.sponsorName)}</div>
+                        ${item.occasion ? `<div class="occasion-text">"${esc(item.occasion)}"</div>` : ''}
                     </div>`;
             }
             return;
@@ -211,8 +211,8 @@ async function loadSignageData(userId, speedInSeconds, settings) {
                         <h2 style="font-size: 1.5em; color: #3498db;">${title}</h2>
                         <hr>
                         <p>Sponsored by:</p>
-                        <div class="sponsor-name">${item.sponsorName}</div>
-                        ${item.occasion ? `<div class="occasion-text">"${item.occasion}"</div>` : ''}
+                        <div class="sponsor-name">${esc(item.sponsorName)}</div>
+                        ${item.occasion ? `<div class="occasion-text">"${esc(item.occasion)}"</div>` : ''}
                     </div>`;
             }
 
@@ -230,4 +230,8 @@ async function loadSignageData(userId, speedInSeconds, settings) {
             display.innerHTML = "<div class='alert alert-danger' style='font-size:0.5em'>Error loading sponsorships: " + error.message + "</div>";
         }
     }
+}
+// Escape visitor-supplied text before putting it into innerHTML
+function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 }

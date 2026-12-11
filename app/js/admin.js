@@ -35,8 +35,46 @@ const configCardDetailsDiv = document.getElementById('config-card-details');
 const editingConfigIdInput = document.getElementById('editing-config-id');
 
 
+// Escape user-supplied text before putting it into innerHTML
+function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Show or hide a collapsible editor card
+function toggleEditor(id, show) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', !show);
+}
+
+document.getElementById('new-config-btn')?.addEventListener('click', () => {
+    resetConfigForm();
+    toggleEditor('config-editor', true);
+});
+document.getElementById('new-event-btn')?.addEventListener('click', () => {
+    resetCustomEventForm();
+    toggleEditor('event-editor', true);
+});
+
+// Copy buttons on the configuration cards
+configurationsListDiv?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-copy]');
+    if (!btn) return;
+    const text = btn.getAttribute('data-copy');
+    try {
+        await navigator.clipboard.writeText(text);
+        const label = btn.innerHTML;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.innerHTML = label; }, 1500);
+    } catch (error) {
+        prompt('Copy this:', text);
+    }
+});
+
+let adminUiInitialized = false;
+
 // Function to be called by auth.js after successful login
 function loadAdminData() {
+    initSchedule(); // "This week" screen (schedule.js)
     loadConfigurations();
     loadCustomEvents(); // Load custom sponsorable events
     populateAdminShabbosSelector(); // Populate the Parsha selector for admin reservation
@@ -44,8 +82,11 @@ function loadAdminData() {
     loadPeople(); // Load people management
     populateAdminCustomEventSelector(); // Populate custom events for admin reservation
     resetConfigForm(); // Ensure form is in create mode initially
-    initializeSidebarNavigation(); // Initialize sidebar navigation
-    initializePeopleManagement(); // Initialize people management functionality
+    if (!adminUiInitialized) { // Only attach event listeners once
+        adminUiInitialized = true;
+        initializeSidebarNavigation(); // Initialize sidebar navigation
+        initializePeopleManagement(); // Initialize people management functionality
+    }
 }
 
 // Sidebar Navigation Functionality
@@ -99,53 +140,40 @@ if (configPaymentCardEnabled) {
 
 // Helper function to generate HTML for displaying payment settings
 function generatePaymentDetailsHtml(config) {
-    let paymentHtml = '';
-    if (config.type === 'form') {
-        if (config.paymentSettings) {
-            const ps = config.paymentSettings;
-            // Using a div to group payment settings for better structure and potential styling
-            if (config.notificationEmail) {
-                paymentHtml += `<p style="margin-bottom: 5px;"><small><strong>Notification Email:</strong> ${config.notificationEmail}</small></p>`;
-            }
-            paymentHtml += `<div class="payment-settings-details" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee;">`; // prettier-ignore
-            if (ps.check && ps.check.enabled) {
-                paymentHtml += `<p style="margin-bottom: 5px;"><small><strong>Check Payments:</strong> Enabled (Payable to: <strong>${ps.check.payableTo || 'Not specified'}</strong>)</small></p>`;
-                paymentHtml += `<div style="padding-left: 15px;"><p style="margin-bottom: 3px;"><small>Full Amount: <strong>${ps.check.fullAmount || 'N/A'}</strong></small></p>`;
-                paymentHtml += `<p style="margin-bottom: 3px;"><small>Half Amount: <strong>${ps.check.halfAmount || 'N/A'}</strong></small></p></div>`;
-            } else {
-                paymentHtml += `<p style="margin-bottom: 5px;"><small><strong>Check Payments:</strong> Disabled</small></p>`;
-            }
-            paymentHtml += `<p style="margin-bottom: 5px;"><small><strong>Card Payments:</strong> ${ps.card && ps.card.enabled ? 'Enabled' : 'Disabled'}</small></p>`;
-            if (ps.card && ps.card.enabled) {
-                paymentHtml += `<div style="padding-left: 15px;">`; // Indent card details
-                paymentHtml += `<p style="margin-bottom: 3px;"><small>Full Kiddush Price: <strong>${ps.card.fullKiddushPrice || 'N/A'}</strong>, Link: ${ps.card.fullKiddushLink ? `<a href="${ps.card.fullKiddushLink}" target="_blank" rel="noopener noreferrer">${ps.card.fullKiddushLink}</a>` : 'Not set'}</small></p>`;
-                paymentHtml += `<p style="margin-bottom: 3px;"><small>Half Kiddush Price: <strong>${ps.card.halfKiddushPrice || 'N/A'}</strong>, Link: ${ps.card.halfKiddushLink ? `<a href="${ps.card.halfKiddushLink}" target="_blank" rel="noopener noreferrer">${ps.card.halfKiddushLink}</a>` : 'Not set'}</small></p>`;
-                paymentHtml += `</div>`; // end indent
-            }
-            paymentHtml += `</div>`; // end payment-settings-details
-        } else {
-            paymentHtml = '<p style="margin-top:10px;"><small><em>No payment settings defined for this form.</em></small></p>';
-        }
+    if (config.type !== 'form') return '';
+    const ps = config.paymentSettings;
+    if (!ps) return '<p><em>No payment settings defined for this form.</em></p>';
+
+    let html = '';
+    if (ps.check && ps.check.enabled) {
+        html += `<p><strong>Check payments:</strong> payable to ${esc(ps.check.payableTo || 'Not specified')} (full: ${esc(ps.check.fullAmount || 'N/A')}, half: ${esc(ps.check.halfAmount || 'N/A')})</p>`;
+    } else {
+        html += '<p><strong>Check payments:</strong> Off</p>';
     }
-    return paymentHtml;
+    if (ps.card && ps.card.enabled) {
+        const link = url => url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>` : 'Not set';
+        html += `<p><strong>Card, full:</strong> ${esc(ps.card.fullKiddushPrice || 'N/A')}, ${link(ps.card.fullKiddushLink)}<br>
+            <strong>Card, half:</strong> ${esc(ps.card.halfKiddushPrice || 'N/A')}, ${link(ps.card.halfKiddushLink)}</p>`;
+    } else {
+        html += '<p><strong>Card payments:</strong> Off</p>';
+    }
+    return html;
 }
 
 // Helper function to generate HTML for displaying display settings
 function generateDisplaySettingsHtml(config) {
     if (!config.displaySettings) return '';
     const { color, font } = config.displaySettings;
-    let html = '<div class="display-settings-details" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee;">';
-    html += '<p style="margin-bottom: 5px;"><small><strong>Display Customization:</strong></small></p>';
+    let html = '';
     if (color) {
-        html += `<p style="margin-bottom: 3px; padding-left: 15px;"><small>Primary Color: <span style="display: inline-block; width: 15px; height: 15px; background-color: ${color}; border: 1px solid #ccc; vertical-align: middle; border-radius: 3px;"></span> ${color}</small></p>`;
+        html += `<p><strong>Primary color:</strong> <span style="display:inline-block;width:14px;height:14px;background-color:${esc(color)};border:1px solid #ccc;vertical-align:middle;border-radius:3px;"></span> ${esc(color)}</p>`;
     }
     if (font) {
-        const fontName = font.split(',')[0].replace(/'/g, '');
-        html += `<p style="margin-bottom: 3px; padding-left: 15px;"><small>Font: ${fontName}</small></p>`;
+        html += `<p><strong>Font:</strong> ${esc(font.split(',')[0].replace(/'/g, ''))}</p>`;
     }
-    html += '</div>';
     return html;
 }
+
 // Configurations Management
 async function loadConfigurations() {
     if (!configurationsListDiv) return;
@@ -158,47 +186,56 @@ async function loadConfigurations() {
 
     try {
         const snapshot = await db.collection("configurations").where("userId", "==", currentUser.uid).orderBy("createdAt", "desc").get();
+        document.getElementById('home-setup')?.classList.toggle('hidden', !snapshot.empty);
         let html = '';
         if (snapshot.empty) {
-            html = '<div class="alert alert-warning">No configurations found. Create one above.</div>';
+            html = '<div class="empty-state">Nothing here yet. Click <strong>New calendar or form</strong> to get started.</div>';
         } else {
             snapshot.forEach(doc => {
                 const config = doc.data();
                 const embedUrl = `${window.location.origin}/app/public-display.html?configId=${doc.id}`;
+                const embedCode = `<iframe src="${embedUrl}" width="100%" height="1200px" style="border:0px solid #ccc;"></iframe>`;
                 const designPageUrl = `${window.location.origin}/app/design.html?id=${doc.id}`;
                 const signageDesignerUrl = `${window.location.origin}/app/shulsign/setup.html?id=${doc.id}`;
                 const liveSignageUrl = `${window.location.origin}/app/shulsign/index.html?configId=${doc.id}`;
 
-                const paymentDisplayHtml = generatePaymentDetailsHtml(config);
-                const displaySettingsHtml = generateDisplaySettingsHtml(config);
-
-                let actionButtons = `<button class="btn btn-primary btn-xs" onclick='editConfigurationPrep("${doc.id}")'>Edit Settings</button>`;
+                let actionButtons = `
+                    <button type="button" class="btn btn-primary btn-xs" data-copy="${esc(embedCode)}">Copy embed code</button>
+                    <button type="button" class="btn btn-default btn-xs" data-copy="${esc(embedUrl)}">Copy link</button>
+                    <a href="${embedUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-default btn-xs">Open</a>
+                    <button type="button" class="btn btn-default btn-xs" onclick="editConfigurationPrep('${doc.id}')">Edit settings</button>`;
 
                 // Calendar/form configs can use the page template + custom-content designer
                 if (config.type === 'calendar' || config.type === 'form') {
-                    actionButtons += ` <a href="${designPageUrl}" target="_blank" class="btn btn-default btn-xs" style="margin-left:5px;"><i class="glyphicon glyphicon-picture"></i> Design Page</a>`;
+                    actionButtons += `<a href="${designPageUrl}" target="_blank" class="btn btn-default btn-xs">Design page</a>`;
                 }
 
-                // If it's a signage-compatible config or explicitly signage type
-                if (config.type === 'signage' || config.signageSettings) {
-                    actionButtons += `
-                        <a href="${signageDesignerUrl}" class="btn btn-info btn-xs" style="margin-left:5px;">Board Designer</a>
-                        <a href="${liveSignageUrl}" target="_blank" class="btn btn-success btn-xs" style="margin-left:5px;">Launch Board</a>
-                    `;
+                actionButtons += `<a href="${signageDesignerUrl}" class="btn btn-default btn-xs">TV board setup</a>`;
+                if (config.signageSettings) {
+                    actionButtons += `<a href="${liveSignageUrl}" target="_blank" class="btn btn-default btn-xs">Open TV board</a>`;
                 }
+                actionButtons += `<button type="button" class="btn btn-default btn-xs" onclick="duplicateConfiguration('${doc.id}')">Duplicate</button>`;
+
+                actionButtons += `<button type="button" class="btn btn-danger btn-xs push-right" onclick="deleteConfiguration('${doc.id}')">Delete</button>`;
 
                 html += `
-                    <div class="panel panel-default config-item">
-                        <div class="panel-heading"><h4 class="panel-title">${config.title} (Type: ${config.type})</h4></div>
-                        <div class="panel-body">
-                            <p><strong>ID:</strong> ${doc.id}</p>
-                            <p><strong>Direct Link:</strong> <a href="${embedUrl}" target="_blank" rel="noopener noreferrer">${embedUrl}</a></p>
-                            <p><strong>Embed Code:</strong> <code class="embed-code">&lt;iframe src="${embedUrl}" width="100%" height="1200px" style="border:0px solid #ccc;"&gt;&lt;/iframe&gt;</code></p>
-                            ${displaySettingsHtml}
-                            ${paymentDisplayHtml}
-                            <div style="margin-top:10px;">${actionButtons}</div>
-                            <button class="btn btn-danger btn-xs" style="margin-left: 5px;" onclick="deleteConfiguration('${doc.id}')">Delete</button>
+                    <div class="card item-card">
+                        <div class="item-head">
+                            <h4>${esc(config.title)}</h4>
+                            <span class="type-pill ${config.type === 'calendar' ? 'is-calendar' : ''}">${esc(config.type)}</span>
                         </div>
+                        ${config.notificationEmail ? `<p class="item-meta">Alerts go to ${esc(config.notificationEmail)}</p>` : ''}
+                        <div class="item-actions">${actionButtons}</div>
+                        <details class="item-details">
+                            <summary>Embed code and details</summary>
+                            <div>
+                                <p><strong>Embed code:</strong> <code class="embed-code">${esc(embedCode)}</code></p>
+                                <p><strong>Direct link:</strong> <a href="${embedUrl}" target="_blank" rel="noopener noreferrer">${embedUrl}</a></p>
+                                <p><strong>ID:</strong> ${doc.id}</p>
+                                ${generateDisplaySettingsHtml(config)}
+                                ${generatePaymentDetailsHtml(config)}
+                            </div>
+                        </details>
                     </div>`;
             });
         }
@@ -220,11 +257,11 @@ async function editConfigurationPrep(configId) {
             // Scroll to the form for better UX
             createConfigForm.scrollIntoView({ behavior: 'smooth' });
         } else {
-            alert("Configuration not found for editing.");
+            notify("Configuration not found for editing.");
         }
     } catch (error) {
         console.error("Error preparing config for edit:", error);
-        alert("Error fetching configuration details for editing.");
+        notify("Error fetching configuration details for editing.");
     }
 }
 
@@ -268,6 +305,7 @@ function populateConfigFormForEdit(configId, configData) {
     if (formHeading) {
         formHeading.textContent = `Edit Configuration: ${configData.title}`;
     }
+    toggleEditor('config-editor', true);
 }
 
 if (createConfigForm) {
@@ -278,7 +316,7 @@ if (createConfigForm) {
         const currentUser = auth.currentUser;
 
         if (!currentUser) {
-            alert("You must be logged in to create a configuration.");
+            notify("You must be logged in to create a configuration.");
             return;
         }
 
@@ -321,18 +359,18 @@ if (createConfigForm) {
                 // Update existing configuration
                 configDataPayload.lastUpdatedAt = firebase.firestore.FieldValue.serverTimestamp();
                 await db.collection("configurations").doc(currentlyEditingId).update(configDataPayload);
-                alert('Configuration updated successfully!');
+                notify('Configuration updated successfully!');
             } else {
                 // Create new configuration
                 configDataPayload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
                 await db.collection("configurations").add(configDataPayload);
-                alert('Configuration created successfully!');
+                notify('Configuration created successfully!');
             }
             resetConfigForm();
             loadConfigurations();
         } catch (error) {
             console.error("Error saving configuration: ", error);
-            alert('Error saving configuration.');
+            notify('Error saving configuration.');
         }
     });
 }
@@ -358,13 +396,36 @@ function resetConfigForm() {
     if (formHeading) {
         formHeading.textContent = 'Create New Configuration';
     }
+    toggleEditor('config-editor', false);
+}
+
+async function duplicateConfiguration(configId) {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+    try {
+        const snap = await db.collection("configurations").doc(configId).get();
+        if (!snap.exists) return notify('Configuration not found.');
+        const copy = { ...snap.data() };
+        delete copy.lastUpdatedAt;
+        delete copy.lastUpdated;
+        delete copy.signageSettings; // board settings carry the original's ID
+        copy.title = `${copy.title} (copy)`;
+        copy.userId = currentUser.uid;
+        copy.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        await db.collection("configurations").add(copy);
+        notify('Copy created.');
+        loadConfigurations();
+    } catch (error) {
+        console.error("Error duplicating configuration:", error);
+        notify('Error duplicating configuration.');
+    }
 }
 
 async function deleteConfiguration(configId) {
     if (confirm(`Are you sure you want to delete configuration ${configId}? This cannot be undone.`)) {
         const currentUser = auth.currentUser;
         if (!currentUser) {
-            alert("Authentication error. Please login again.");
+            notify("Authentication error. Please login again.");
             return;
         }
         try {
@@ -373,12 +434,12 @@ async function deleteConfiguration(configId) {
             if (configDoc.exists && configDoc.data().userId === currentUser.uid) {
                 await configDocRef.delete();
                 loadConfigurations();
-                alert('Configuration deleted.');
+                notify('Configuration deleted.');
             } else {
-                alert("Error: You do not have permission to delete this configuration or it does not exist.");
+                notify("Error: You do not have permission to delete this configuration or it does not exist.");
             }
         } catch (error) {
-            console.error("Error deleting configuration: ", error); alert('Error deleting configuration.');
+            console.error("Error deleting configuration: ", error); notify('Error deleting configuration.');
         }
     }
 }
@@ -389,7 +450,7 @@ if (createCustomEventForm) {
         e.preventDefault();
         const currentUser = auth.currentUser;
         if (!currentUser) {
-            alert("You must be logged in.");
+            notify("You must be logged in.");
             return;
         }
 
@@ -400,11 +461,11 @@ if (createCustomEventForm) {
         const editingId = editingCustomEventIdInput.value;
 
         if (!title || !startDate || !endDate) {
-            alert("Please provide a title, start date, and end date for the custom event.");
+            notify("Please provide a title, start date, and end date for the custom event.");
             return;
         }
         if (new Date(startDate) > new Date(endDate)) {
-            alert("Start date cannot be after end date.");
+            notify("Start date cannot be after end date.");
             return;
         }
 
@@ -420,18 +481,18 @@ if (createCustomEventForm) {
             if (editingId) {
                 eventData.lastUpdatedAt = firebase.firestore.FieldValue.serverTimestamp();
                 await db.collection("customSponsorables").doc(editingId).update(eventData);
-                alert("Custom event updated successfully!");
+                notify("Custom event updated successfully!");
             } else {
                 eventData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
                 await db.collection("customSponsorables").add(eventData);
-                alert("Custom event created successfully!");
+                notify("Custom event created successfully!");
             }
             resetCustomEventForm();
             loadCustomEvents();
             populateAdminCustomEventSelector(); // Refresh dropdown for admin reservations
         } catch (error) {
             console.error("Error saving custom event:", error);
-            alert("Error saving custom event.");
+            notify("Error saving custom event.");
         }
     });
 }
@@ -442,6 +503,7 @@ function resetCustomEventForm() {
     const formHeading = createCustomEventForm.querySelector('h3'); // Assuming h3 for heading
     if (formHeading) formHeading.textContent = 'Create New Custom Event';
     createCustomEventForm.querySelector('button[type="submit"]').textContent = 'Create Event';
+    toggleEditor('event-editor', false);
 }
 
 async function loadCustomEvents() {
@@ -457,18 +519,18 @@ async function loadCustomEvents() {
         const snapshot = await db.collection("customSponsorables").where("userId", "==", currentUser.uid).orderBy("startDate", "desc").get();
         let html = '';
         if (snapshot.empty) {
-            html = '<div class="alert alert-info">No custom events found. Create one above.</div>';
+            html = '<div class="empty-state">No special events yet. Click <strong>New event</strong> to add one.</div>';
         } else {
             snapshot.forEach(doc => {
                 const event = doc.data();
                 html += `
-                    <div class="panel panel-default custom-event-item">
-                        <div class="panel-heading"><h4 class="panel-title">${event.title}</h4></div>
-                        <div class="panel-body">
-                            <p><strong>Dates:</strong> ${new Date(event.startDate + "T00:00:00Z").toLocaleDateString(undefined, {timeZone: 'UTC'})} - ${new Date(event.endDate + "T00:00:00Z").toLocaleDateString(undefined, {timeZone: 'UTC'})}</p>
-                            ${event.description ? `<p><strong>Description:</strong> ${event.description}</p>` : ''}
-                            <button class="btn btn-primary btn-xs" onclick='editCustomEventPrep("${doc.id}")'>Edit</button>
-                            <button class="btn btn-danger btn-xs" style="margin-left: 5px;" onclick="deleteCustomEvent('${doc.id}')">Delete</button>
+                    <div class="card item-card custom-event-item">
+                        <div class="item-head"><h4>${esc(event.title)}</h4></div>
+                        <p class="item-meta">${new Date(event.startDate + "T00:00:00Z").toLocaleDateString(undefined, {timeZone: 'UTC'})} - ${new Date(event.endDate + "T00:00:00Z").toLocaleDateString(undefined, {timeZone: 'UTC'})}</p>
+                        ${event.description ? `<p>${esc(event.description)}</p>` : ''}
+                        <div class="item-actions">
+                            <button type="button" class="btn btn-default btn-xs" onclick="editCustomEventPrep('${doc.id}')">Edit</button>
+                            <button type="button" class="btn btn-danger btn-xs push-right" onclick="deleteCustomEvent('${doc.id}')">Delete</button>
                         </div>
                     </div>`;
             });
@@ -491,6 +553,7 @@ async function editCustomEventPrep(eventId) {
         editingCustomEventIdInput.value = eventId;
         createCustomEventForm.querySelector('h3').textContent = `Edit Custom Event: ${data.title}`;
         createCustomEventForm.querySelector('button[type="submit"]').textContent = 'Update Event';
+        toggleEditor('event-editor', true);
         createCustomEventForm.scrollIntoView({ behavior: 'smooth' });
     }
 }
@@ -499,12 +562,12 @@ async function deleteCustomEvent(eventId) {
     if (confirm("Are you sure you want to delete this custom event? This cannot be undone.")) {
         try {
             await db.collection("customSponsorables").doc(eventId).delete();
-            alert("Custom event deleted.");
+            notify("Custom event deleted.");
             loadCustomEvents();
             populateAdminCustomEventSelector(); // Refresh dropdown
         } catch (error) {
             console.error("Error deleting custom event:", error);
-            alert("Error deleting custom event.");
+            notify("Error deleting custom event.");
         }
     }
 }
@@ -569,7 +632,7 @@ async function populateAdminCustomEventSelector() {
         let optionsHtml = '<option value="">Select a Custom Event</option>';
         snapshot.forEach(doc => {
             const event = doc.data();
-            optionsHtml += `<option value="${doc.id}|${event.title}">${event.title} (${new Date(event.startDate + "T00:00:00Z").toLocaleDateString(undefined, {timeZone: 'UTC'})} - ${new Date(event.endDate + "T00:00:00Z").toLocaleDateString(undefined, {timeZone: 'UTC'})})</option>`;
+            optionsHtml += `<option value="${doc.id}|${esc(event.title)}">${esc(event.title)} (${new Date(event.startDate + "T00:00:00Z").toLocaleDateString(undefined, {timeZone: 'UTC'})} - ${new Date(event.endDate + "T00:00:00Z").toLocaleDateString(undefined, {timeZone: 'UTC'})})</option>`;
         });
         adminCustomEventSelect.innerHTML = optionsHtml || '<option value="">No active custom events found</option>';
         if ($.fn.selectpicker) {
@@ -755,6 +818,22 @@ async function loadSponsorships() {
     }
 }
 
+const latestSponsorshipSnapshots = {};
+
+function rerenderSponsorships() {
+    Object.values(latestSponsorshipSnapshots).forEach(args => renderSponsorships(...args));
+}
+
+function matchesSponsorshipFilters(s) {
+    const term = document.getElementById('sponsorship-search')?.value.toLowerCase().trim() || '';
+    const payment = document.getElementById('sponsorship-filter')?.value || 'all';
+    if (payment === 'paid' && !s.paid) return false;
+    if (payment === 'unpaid' && s.paid) return false;
+    if (!term) return true;
+    return [s.sponsorName, s.contactEmail, s.occasion, s.parsha, s.customSponsorableTitle, s.shabbatDate]
+        .some(value => String(value || '').toLowerCase().includes(term));
+}
+
 function renderSponsorships(snapshot, container, isPending) {
     console.log(`[RENDER] Called for ${isPending ? 'PENDING' : 'APPROVED'} sponsorships`);
     console.log('[RENDER] Container exists:', !!container);
@@ -762,38 +841,51 @@ function renderSponsorships(snapshot, container, isPending) {
     console.log('[RENDER] Docs count:', snapshot.docs?.length || 0);
 
     if (!container) return;
+    latestSponsorshipSnapshots[isPending ? 'pending' : 'approved'] = [snapshot, container, isPending];
+
+    const count = snapshot.docs.length;
+    const countEl = document.getElementById(isPending ? 'pending-count' : 'approved-count');
+    if (countEl) countEl.textContent = count || '';
+    if (isPending) {
+        const navCount = document.getElementById('nav-pending-count');
+        if (navCount) navCount.textContent = count || '';
+    }
 
     if (snapshot.empty) {
-        container.innerHTML = `<div class="alert alert-info">No ${isPending ? 'pending' : 'approved'} sponsorships found.</div>`;
+        container.innerHTML = `<div class="empty-state">${isPending ? 'Nothing is waiting for approval.' : 'No approved sponsorships yet.'}</div>`;
+        return;
+    }
+
+    const visibleDocs = snapshot.docs.filter(doc => matchesSponsorshipFilters(doc.data()));
+    if (!visibleDocs.length) {
+        container.innerHTML = '<div class="empty-state">Nothing matches your search.</div>';
         return;
     }
 
     let html = `
         <div class="table-responsive">
-            <table class="table table-striped table-bordered sponsorship-table">
+            <table class="table table-hover sponsorship-table">
                 <thead>
                     <tr>
-                        <th>Sponsor Name</th>
+                        <th>Sponsor</th>
                         <th>Occasion</th>
                         <th>For</th>
-                        <th>Contact Email</th>
-                        <th>Submitted Date</th>
-                        ${isPending ? '<th>Status</th>' : ''}
-                        <th>Actions</th>
+                        <th>Submitted</th>
+                        <th class="text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>`;
 
 
-    snapshot.forEach(doc => {
+    visibleDocs.forEach(doc => {
         const s = doc.data();
         console.log('[RENDER] Processing doc:', doc.id, s);
 
         let itemTitle = '';
         if (s.sponsorshipType === 'custom' && s.customSponsorableTitle) {
-            itemTitle = `Custom Event: ${s.customSponsorableTitle}`;
+            itemTitle = `${esc(s.customSponsorableTitle)}<span class="cell-sub">Special event</span>`;
         } else {
-            itemTitle = `Parsha: ${s.parsha}<br><small class="text-muted">Shabbat: ${s.shabbatDate}</small>`;
+            itemTitle = `${esc(s.parsha)}<span class="cell-sub">Shabbat ${esc(s.shabbatDate)}</span>`;
         }
 
         // Handle submittedAt - it could be a Firestore Timestamp or a string
@@ -810,33 +902,31 @@ function renderSponsorships(snapshot, container, isPending) {
 
         html += `
             <tr>
-                <td><strong>${s.sponsorName}</strong></td>
-                <td>${s.occasion}</td>
+                <td><strong>${esc(s.sponsorName)}</strong><span class="cell-sub">${s.contactEmail ? `<a href="mailto:${esc(encodeURIComponent(s.contactEmail).replace('%40', '@'))}">${esc(s.contactEmail)}</a>` : 'No email'}</span>
+                    ${s.paid ? '<span class="paid-tag">Paid</span>' : ''}</td>
+                <td>${esc(s.occasion)}</td>
                 <td>${itemTitle}</td>
-                <td>${s.contactEmail || '<em class="text-muted">N/A</em>'}</td>
                 <td>${submittedDate}</td>
-                ${isPending ? '<td><span class="label label-warning">Pending</span></td>' : ''}
-                <td class="sponsorship-actions">
-                    <a href="${window.location.origin}/app/confirmation.html?id=${doc.id}" target="_blank" class="btn btn-default btn-xs" title="Share Confirmation Page">
-                        <i class="glyphicon glyphicon-share"></i> Share
-                    </a>
-                    <a href="${window.location.origin}/app/confirmation.html?id=${doc.id}&mode=invoice" target="_blank" class="btn btn-default btn-xs" style="margin-left: 3px;" title="Download Invoice">
-                        <i class="glyphicon glyphicon-download-alt"></i> Invoice
-                    </a>
-                    ${isPending ? `
-                        <button class="btn btn-success btn-xs" onclick="updateSponsorshipStatus('${doc.id}', 'approved')" title="Approve">
-                            <i class="glyphicon glyphicon-ok"></i> Approve
+                <td>
+                    <div class="row-actions">
+                        ${isPending ? `
+                            <button type="button" class="btn btn-success btn-xs" onclick="updateSponsorshipStatus('${doc.id}', 'approved')">
+                                Approve
+                            </button>` : `
+                            <button type="button" class="btn btn-default btn-xs" onclick="setPaid('${doc.id}', ${!s.paid})">${s.paid ? 'Undo paid' : 'Mark paid'}</button>
+                            <button type="button" class="btn btn-default btn-xs" onclick="editSponsorship('${doc.id}')">
+                                Edit
+                            </button>`}
+                        <a href="${window.location.origin}/app/confirmation.html?id=${doc.id}" target="_blank" class="btn btn-default btn-xs" title="Share confirmation page">
+                            Share
+                        </a>
+                        <a href="${window.location.origin}/app/confirmation.html?id=${doc.id}&mode=invoice" target="_blank" class="btn btn-default btn-xs" title="Download invoice">
+                            Invoice
+                        </a>
+                        <button type="button" class="btn btn-danger btn-xs" onclick="deleteSponsorship('${doc.id}')" title="Delete" aria-label="Delete">
+                            <i class="glyphicon glyphicon-trash"></i>
                         </button>
-                     
-                    ` : `
-                        <span class="label label-success">Approved</span>
-                        <button class="btn btn-primary btn-xs" onclick="editSponsorship('${doc.id}')" title="Edit" style="margin-left: 5px;">
-                            <i class="glyphicon glyphicon-pencil"></i> Edit
-                        </button>
-                    `}
-                    <button class="btn btn-danger btn-xs" onclick="deleteSponsorship('${doc.id}')" title="Delete">
-                        <i class="glyphicon glyphicon-trash"></i> Delete
-                    </button>
+                    </div>
                 </td>
             </tr>`;
     });
@@ -858,11 +948,11 @@ async function updateSponsorshipStatus(sponsorshipId, newStatus) {
         await db.collection("sponsorships").doc(sponsorshipId).update({
             status: newStatus
         });
-        alert('Sponsorship approved.');
+        notify('Sponsorship approved.');
         // Real-time listeners will refresh the lists automatically
     } catch (error) {
         console.error(`Error updating sponsorship ${sponsorshipId} to ${newStatus}: `, error);
-        alert('Error updating sponsorship status.');
+        notify('Error updating sponsorship status.');
     }
 }
 
@@ -870,11 +960,11 @@ async function deleteSponsorship(sponsorshipId) {
     if (confirm(`Are you sure you want to delete sponsorship ${sponsorshipId}? This cannot be undone.`)) {
         try {
             await db.collection("sponsorships").doc(sponsorshipId).delete();
-            alert('Sponsorship deleted.');
+            notify('Sponsorship deleted.');
             // Real-time listeners will refresh the lists automatically
         } catch (error) {
             console.error("Error deleting sponsorship: ", error);
-            alert('Error deleting sponsorship.');
+            notify('Error deleting sponsorship.');
         }
     }
 }
@@ -892,11 +982,11 @@ async function editSponsorship(sponsorshipId) {
             populateSponsorshipEditForm(sponsorshipId, sponsorshipData);
             $('#edit-sponsorship-modal').modal('show');
         } else {
-            alert("Sponsorship not found.");
+            notify("Sponsorship not found.");
         }
     } catch (error) {
         console.error("Error fetching sponsorship for edit:", error);
-        alert("Error loading sponsorship details.");
+        notify("Error loading sponsorship details.");
     }
 }
 
@@ -947,7 +1037,7 @@ document.addEventListener('DOMContentLoaded', function () {
 async function saveSponsorshipChanges() {
     const sponsorshipId = document.getElementById('edit-sponsorship-id').value;
     if (!sponsorshipId) {
-        alert('Error: Sponsorship ID not found.');
+        notify('Error: Sponsorship ID not found.');
         return;
     }
 
@@ -961,11 +1051,11 @@ async function saveSponsorshipChanges() {
     try {
         await db.collection("sponsorships").doc(sponsorshipId).update(updatedData);
         $('#edit-sponsorship-modal').modal('hide');
-        alert('Sponsorship updated successfully.');
+        notify('Sponsorship updated successfully.');
         // Real-time listeners will refresh the lists automatically
     } catch (error) {
         console.error("Error updating sponsorship:", error);
-        alert('Error updating sponsorship. Please try again.');
+        notify('Error updating sponsorship. Please try again.');
     }
 }
 
@@ -1171,22 +1261,19 @@ function renderPeopleTable(people) {
     if (!peopleListDiv) return;
 
     if (people.length === 0) {
-        peopleListDiv.innerHTML = '<div class="alert alert-info">No people found matching your criteria.</div>';
+        peopleListDiv.innerHTML = '<div class="empty-state">No people found.</div>';
         return;
     }
 
     let html = `
         <div class="table-responsive">
-            <table class="table table-striped table-bordered people-table">
+            <table class="table table-hover people-table">
                 <thead>
                     <tr>
                         <th>Name</th>
-                        <th>Email</th>
-                        <th>Total Sponsorships</th>
-                        <th>Pending</th>
-                        <th>Approved</th>
-                        <th>Last Sponsorship</th>
-                        <th>Actions</th>
+                        <th>Sponsorships</th>
+                        <th>Last sponsorship</th>
+                        <th class="text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>`;
@@ -1201,22 +1288,16 @@ function renderPeopleTable(people) {
 
         html += `
             <tr>
-                <td><strong><a href="#" onclick="showPersonDetailsByIndex(${personIndex})" style="text-decoration: none;">${person.name}</a></strong></td>
-                <td>${person.email || '<em class="text-muted">No email</em>'}</td>
-                <td><span class="badge">${person.totalSponsorships}</span></td>
-                <td><span class="badge badge-warning">${person.pendingSponsorships}</span></td>
-                <td><span class="badge badge-success">${person.approvedSponsorships}</span></td>
+                <td><strong><a href="#" onclick="showPersonDetailsByIndex(${personIndex}); return false;">${esc(person.name)}</a></strong><span class="cell-sub">${esc(person.email || 'No email')}</span></td>
+                <td>${person.totalSponsorships}
+                    ${person.pendingSponsorships ? `<span class="badge badge-warning">${person.pendingSponsorships} pending</span>` : ''}</td>
                 <td>${lastSponsorshipText}</td>
-                <td class="people-actions">
-                    <button class="btn btn-info btn-xs" onclick="showPersonDetailsByIndex(${personIndex})" title="View Details">
-                        <i class="glyphicon glyphicon-eye-open"></i> View
-                    </button>
-                    <button class="btn btn-primary btn-xs" onclick="editPersonByIndex(${personIndex})" title="Edit">
-                        <i class="glyphicon glyphicon-edit"></i> Edit
-                    </button>
-                    <button class="btn btn-danger btn-xs" onclick="deletePersonByIndex(${personIndex})" title="Delete Person">
-                        <i class="glyphicon glyphicon-trash"></i> Delete
-                    </button>
+                <td>
+                    <div class="row-actions">
+                        <button type="button" class="btn btn-default btn-xs" onclick="showPersonDetailsByIndex(${personIndex})">View</button>
+                        <button type="button" class="btn btn-default btn-xs" onclick="editPersonByIndex(${personIndex})">Edit</button>
+                        <button type="button" class="btn btn-danger btn-xs" onclick="deletePersonByIndex(${personIndex})" title="Delete person" aria-label="Delete person"><i class="glyphicon glyphicon-trash"></i></button>
+                    </div>
                 </td>
             </tr>`;
     });
@@ -1233,7 +1314,7 @@ function renderPeopleTable(people) {
 function showPersonDetailsByIndex(index) {
     const person = filteredPeople[index];
     if (!person) {
-        alert('Person not found');
+        notify('Person not found');
         return;
     }
     showPersonDetails(person);
@@ -1242,7 +1323,7 @@ function showPersonDetailsByIndex(index) {
 function editPersonByIndex(index) {
     const person = filteredPeople[index];
     if (!person) {
-        alert('Person not found');
+        notify('Person not found');
         return;
     }
     editPerson(person);
@@ -1251,7 +1332,7 @@ function editPersonByIndex(index) {
 function deletePersonByIndex(index) {
     const person = filteredPeople[index];
     if (!person) {
-        alert('Person not found');
+        notify('Person not found');
         return;
     }
     deletePerson(person);
@@ -1263,10 +1344,10 @@ function showPersonDetails(person) {
         <div class="row">
             <div class="col-md-6">
                 <h4>Personal Information</h4>
-                <p><strong>Name:</strong> ${person.name}</p>
-                <p><strong>Email:</strong> ${person.email || '<em class="text-muted">Not provided</em>'}</p>
-                <p><strong>Phone:</strong> ${person.phone || '<em class="text-muted">Not provided</em>'}</p>
-                ${person.notes ? `<p><strong>Notes:</strong> ${person.notes}</p>` : ''}
+                <p><strong>Name:</strong> ${esc(person.name)}</p>
+                <p><strong>Email:</strong> ${esc(person.email) || '<em class="text-muted">Not provided</em>'}</p>
+                <p><strong>Phone:</strong> ${esc(person.phone) || '<em class="text-muted">Not provided</em>'}</p>
+                ${person.notes ? `<p><strong>Notes:</strong> ${esc(person.notes)}</p>` : ''}
             </div>
             <div class="col-md-6">
                 <h4>Sponsorship Summary</h4>
@@ -1296,8 +1377,8 @@ function showPersonDetails(person) {
                 <div class="sponsorship-history-item ${sponsorship.status}">
                     <div class="row">
                         <div class="col-md-8">
-                            <h5>${sponsorship.occasion}</h5>
-                            <p><strong>For:</strong> ${itemTitle}</p>
+                            <h5>${esc(sponsorship.occasion)}</h5>
+                            <p><strong>For:</strong> ${esc(itemTitle)}</p>
                             <p><strong>Submitted:</strong> ${submittedDate}</p>
                         </div>
                         <div class="col-md-4 text-right">
@@ -1345,13 +1426,13 @@ function openEditPersonModal() {
 
 async function savePersonChanges() {
     if (!window.currentPersonForEdit) {
-        alert('No person selected for editing');
+        notify('No person selected for editing');
         return;
     }
 
     const currentUser = auth.currentUser;
     if (!currentUser) {
-        alert('You must be logged in to save changes');
+        notify('You must be logged in to save changes');
         return;
     }
 
@@ -1366,7 +1447,7 @@ async function savePersonChanges() {
     };
 
     if (!updatedData.name) {
-        alert('Name is required');
+        notify('Name is required');
         return;
     }
 
@@ -1393,14 +1474,14 @@ async function savePersonChanges() {
         person.notes = updatedData.notes;
 
         $('#editPersonModal').modal('hide');
-        alert('Person updated successfully!');
+        notify('Person updated successfully!');
 
         // Refresh the people list
         filterAndRenderPeople();
 
     } catch (error) {
         console.error("Error saving person: ", error);
-        alert('Error saving person. Please try again.');
+        notify('Error saving person. Please try again.');
     }
 }
 
@@ -1417,7 +1498,7 @@ function openAddPersonModal() {
 async function saveNewPerson() {
     const currentUser = auth.currentUser;
     if (!currentUser) {
-        alert('You must be logged in to add a person');
+        notify('You must be logged in to add a person');
         return;
     }
 
@@ -1427,7 +1508,7 @@ async function saveNewPerson() {
     const notes = document.getElementById('add-person-notes').value.trim();
 
     if (!name) {
-        alert('Name is required');
+        notify('Name is required');
         return;
     }
 
@@ -1438,7 +1519,7 @@ async function saveNewPerson() {
     );
 
     if (existingPerson) {
-        alert('A person with this name or email already exists');
+        notify('A person with this name or email already exists');
         return;
     }
 
@@ -1477,20 +1558,20 @@ async function saveNewPerson() {
         allPeople.push(newPerson);
 
         $('#addPersonModal').modal('hide');
-        alert('Person added successfully!');
+        notify('Person added successfully!');
 
         // Refresh the people list
         filterAndRenderPeople();
 
     } catch (error) {
         console.error("Error adding person: ", error);
-        alert('Error adding person. Please try again.');
+        notify('Error adding person. Please try again.');
     }
 }
 
 async function deletePerson(person) {
     if (!person.personDocId) {
-        alert('Cannot delete this person - no database record found');
+        notify('Cannot delete this person - no database record found');
         return;
     }
 
@@ -1515,20 +1596,13 @@ async function deletePerson(person) {
             allPeople.splice(index, 1);
         }
 
-        alert('Person deleted successfully!');
+        notify('Person deleted successfully!');
 
         // Refresh the people list
         filterAndRenderPeople();
 
     } catch (error) {
         console.error("Error deleting person: ", error);
-        alert('Error deleting person. Please try again.');
+        notify('Error deleting person. Please try again.');
     }
 }
-
-// Initial load if user is already logged in (e.g. page refresh)
-auth.onAuthStateChanged(user => {
-    if (user && typeof loadAdminData === 'function') {
-        loadAdminData();
-    }
-});

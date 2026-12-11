@@ -5,25 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sponsorship Confirmation</title>
     <!-- Bootstrap 3 CSS -->
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@3.4.1/paper/bootstrap.min.css">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Lato&family=Merriweather&family=Montserrat&family=Open+Sans&family=Roboto&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <style id="dynamic-styles"></style>
     <style>
-        body { background-color: #f4f7f6; }
         .confirmation-container {
             max-width: 800px;
             margin: 40px auto;
             background: #fff;
             padding: 30px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.1);
-            border-radius: 8px;
+            border: 1px solid #e4e7ec;
+            box-shadow: 0 1px 3px rgba(16,24,40,0.08);
+            border-radius: 12px;
         }
         .panel-heading { font-weight: bold; }
         dt { width: 120px !important; }
         dd { margin-left: 140px !important; }
+        @media (max-width: 767px) {
+            .confirmation-container { margin: 12px 0; padding: 18px; }
+            dd { margin-left: 0 !important; margin-bottom: 8px; }
+        }
     </style>
+    <link rel="stylesheet" href="/app/css/admin.css">
 </head>
 <body>
     <div class="container">

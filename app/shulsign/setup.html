@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>ShulSign Setup</title>
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@3.4.1/paper/bootstrap.min.css">
     <style>
         body { background: #f4f7f6; font-family: 'Segoe UI', sans-serif; padding: 40px 0; }
         .settings-container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
@@ -11,12 +11,15 @@
         .section-header { margin-top: 20px; padding-bottom: 5px; border-bottom: 1px solid #eee; color: #337ab7; font-weight: bold; text-transform: uppercase; font-size: 11px; }
         .widget-card { background: #f9f9f9; padding: 10px; border-radius: 4px; margin-bottom: 10px; border: 1px solid #eee; }
     </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/app/css/admin.css">
 </head>
-<body>
+<body class="board-page">
     <div class="container">
         <div class="settings-container">
+            <a href="../index.html" class="back-link"><i class="glyphicon glyphicon-arrow-left"></i> Back to Admin</a>
             <h3 style="margin-top:0"><i class="glyphicon glyphicon-edit"></i> Board Designer</h3>
-            <p class="text-muted">Configure your signage layout and branding. Changes are saved locally.</p>
+            <p class="text-muted">Configure your signage layout and branding. Save your settings, then launch the board.</p>
             
                 <form id="setup-form">
                     <div class="section-header">1. CORE CONNECTION</div>
@@ -231,7 +234,7 @@
                     const doc = await db.collection("configurations").doc(currentConfigId).get();
                     if (doc.exists && doc.data().userId !== user.uid) {
                         alert("Unauthorized access to this configuration.");
-                        window.location.href = '../admin.html';
+                        window.location.href = '../index.html';
                         return;
                     }
                     if (doc.exists && doc.data().signageSettings) {

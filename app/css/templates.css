@@ -925,3 +925,6 @@
 .kw-template-bs5 .panel-body { padding: 15px; }
 .kw-template-bs5 .panel-heading { padding: 10px 15px; border-bottom: 1px solid #dee2e6; }
 .kw-template-bs5 .glyphicon { display: none; }
+
+/* Keeps the sponsor popup visible when the Bootstrap 5 theme stylesheet is loaded */
+.modal.fade.in { opacity: 1; }

@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('inv-total').textContent = currency + price;
 
         const statusUpper = (sponsorship.status || 'pending').toUpperCase();
-        document.getElementById('inv-status-note').textContent = `STATUS: ${statusUpper}`;
+        document.getElementById('inv-status-note').textContent = `STATUS: ${statusUpper}${sponsorship.paid ? ' - PAID' : ''}`;
 
         // Button Action
         btn.addEventListener('click', () => {

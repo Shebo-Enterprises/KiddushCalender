@@ -1,0 +1,151 @@
+/* KiddushWare staff pages.
+   The look comes from the Bootswatch "Paper" (Material Design) stylesheet that
+   each page loads. This file only adds layout and the few things Paper lacks.
+   Not loaded by the embeddable public page (see templates.css for that). */
+
+:root {
+    --md-blue: #2196f3;
+    --md-grey: #f5f5f5;
+    --md-line: #e0e0e0;
+    --md-muted: #757575;
+    --md-shadow: 0 1px 6px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+body { background: var(--md-grey); }
+.hidden { display: none !important; }
+input[type="color"].form-control { width: 72px; cursor: pointer; }
+
+/* ---------- Sign in ---------- */
+#login-section { max-width: 400px; margin: 10vh auto 40px; padding: 0 16px; }
+.auth-brand { text-align: center; margin-bottom: 20px; }
+.auth-brand strong { display: block; font-size: 30px; font-weight: 400; }
+.auth-brand span { color: var(--md-muted); }
+.auth-card h2 { margin: 0 0 24px; }
+.auth-card .btn { display: block; width: 100%; margin: 0 0 10px; }
+.auth-switch { text-align: center; margin: 16px 0 0; }
+
+/* ---------- App bar and tabs ---------- */
+.masthead { background: var(--md-blue); color: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25); }
+.masthead-row { max-width: 1100px; margin: 0 auto; padding: 10px 16px 4px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-size: 22px; margin-right: auto; }
+.account { font-size: 13px; opacity: 0.85; word-break: break-all; }
+.masthead .btn-add, .masthead .btn-add:hover, .masthead .btn-add:focus { background-color: #fff; color: var(--md-blue); }
+.masthead .btn-logout, .masthead .btn-logout:hover, .masthead .btn-logout:focus { background-color: transparent; color: #fff; }
+.mainnav { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; overflow-x: auto; white-space: nowrap; }
+.mainnav a {
+    padding: 14px 16px 12px;
+    color: #fff;
+    opacity: 0.75;
+    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 500;
+    border-bottom: 3px solid transparent;
+}
+.mainnav a:hover, .mainnav a:focus { color: #fff; opacity: 1; text-decoration: none; }
+.mainnav a.active { opacity: 1; border-bottom-color: #ffeb3b; }
+.nav-badge { background: #ff9800; margin-left: 4px; }
+.nav-badge:empty, .count-badge:empty { display: none; }
+
+/* ---------- Page layout ---------- */
+.main-content { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+.admin-section { display: none; }
+.admin-section.active { display: block; }
+.page-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.page-head h1 { margin: 0; font-size: 28px; }
+.page-head p { margin: 4px 0 0; color: var(--md-muted); }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.section-title { font-size: 20px; margin: 8px 0 12px; }
+
+.card { background: #fff; border-radius: 3px; box-shadow: var(--md-shadow); padding: 20px 24px; margin-bottom: 20px; }
+.editor-card h3, .card > h3 { margin-top: 0; }
+.form-section { border-top: 1px solid var(--md-line); padding-top: 16px; margin-top: 16px; }
+.form-section-title { margin: 0 0 16px; font-size: 17px; }
+.form-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.narrow-form { max-width: 620px; }
+
+/* ---------- This week ---------- */
+.next-shabbos h1 { margin: 4px 0 8px; font-size: 32px; }
+.next-shabbos p { margin: 0; font-size: 16px; }
+.overline { color: var(--md-blue); font-weight: 500; }
+.todo { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 20px; }
+.todo li { background: #fff; border-radius: 16px; box-shadow: var(--md-shadow); padding: 6px 14px; }
+.todo a { cursor: pointer; }
+.todo:empty { display: none; }
+.luach { background: #fff; border-radius: 3px; box-shadow: var(--md-shadow); list-style: none; padding: 0; }
+.luach li { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--md-line); }
+.luach li:last-child { border-bottom: 0; }
+.luach .week { width: 240px; flex: none; }
+.luach .week strong { display: block; font-weight: 500; font-size: 15px; }
+.luach .week span { color: var(--md-muted); font-size: 13px; }
+.luach .who { flex: 1; min-width: 0; word-break: break-word; }
+.luach .who small { color: var(--md-muted); }
+.waiting-tag { color: #e65100; font-size: 13px; }
+
+/* ---------- Calendar, form and event cards ---------- */
+.item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.item-head h4 { margin: 0; font-size: 19px; }
+.type-pill { background: #e3f2fd; color: #1565c0; border-radius: 12px; padding: 2px 10px; font-size: 12px; text-transform: capitalize; }
+.item-meta { color: var(--md-muted); margin: 4px 0 0; }
+.item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.item-actions .push-right { margin-left: auto; }
+.item-details { margin-top: 12px; }
+.item-details summary { cursor: pointer; color: var(--md-blue); }
+.item-details > div { margin-top: 10px; word-break: break-word; }
+.embed-code { display: block; white-space: pre-wrap; word-break: break-all; background: var(--md-grey); color: #444; padding: 10px; margin-top: 4px; }
+.empty-state { background: #fff; border-radius: 3px; box-shadow: var(--md-shadow); color: var(--md-muted); text-align: center; padding: 28px 16px; margin-bottom: 20px; }
+
+/* ---------- Tables ---------- */
+.toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+.toolbar input[type="search"] { flex: 1; min-width: 220px; width: auto; }
+.toolbar select { width: auto; }
+.list-subsection { margin-bottom: 28px; }
+.list-subsection-title { font-size: 20px; margin: 0 0 12px; }
+.table-responsive { background: #fff; border: 0; border-radius: 3px; box-shadow: var(--md-shadow); }
+.table { margin: 0; }
+.table > tbody > tr > td { vertical-align: middle; }
+.cell-sub { display: block; color: var(--md-muted); font-size: 12px; word-break: break-word; }
+.row-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px; min-width: 190px; }
+.row-actions .btn { padding: 5px 10px; }
+.paid-tag { color: #2e7d32; font-weight: 500; font-size: 12px; }
+.sponsorship-history-item { border-bottom: 1px solid var(--md-line); padding: 6px 0; }
+.person-detail-modal .modal-body { max-height: 65vh; overflow-y: auto; }
+
+/* ---------- Snackbar notices ---------- */
+#toast-region { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 2000; width: max-content; max-width: 92vw; }
+.toast-msg { background: #323232; color: #fff; padding: 14px 24px; border-radius: 2px; box-shadow: var(--md-shadow); margin-top: 8px; }
+.toast-msg.is-error { background: #c62828; }
+
+/* ---------- Phones ---------- */
+@media (min-width: 1200px) { .row-actions { flex-wrap: nowrap; } }
+@media (max-width: 860px) {
+    .account { display: none; }
+    .luach li { flex-wrap: wrap; gap: 6px 12px; }
+    .luach .week { width: auto; flex: 1; }
+    .luach .who { order: 3; flex-basis: 100%; }
+    .sponsorship-table thead, .people-table thead { display: none; }
+    .sponsorship-table, .sponsorship-table tbody, .sponsorship-table tr, .sponsorship-table td,
+    .people-table, .people-table tbody, .people-table tr, .people-table td { display: block; width: 100%; }
+    .sponsorship-table tr, .people-table tr { padding: 10px 0; border-bottom: 1px solid var(--md-line); }
+    .table.sponsorship-table > tbody > tr > td,
+    .table.people-table > tbody > tr > td { border: 0; padding: 2px 14px; }
+    .row-actions { min-width: 0; margin-top: 6px; justify-content: flex-start; }
+}
+
+/* ---------- Page designer (design.html) ---------- */
+.designer-page { background: var(--md-grey); }
+.designer-page .designer-topbar { background: var(--md-blue); color: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25); }
+.designer-page .designer-topbar a,
+.designer-page .designer-topbar .config-title-display,
+.designer-page .designer-topbar .config-title-display small { color: #fff; }
+.designer-page .designer-panel,
+.designer-page .preview-frame-wrapper { border-radius: 3px; box-shadow: var(--md-shadow); }
+.designer-page .template-card { border-radius: 3px; }
+.designer-page .save-bar { position: sticky; bottom: 0; z-index: 5; }
+.designer-page .mock-cards { height: 70px; }
+
+/* ---------- Board designer (shulsign/setup.html) ---------- */
+.board-page { padding: 32px 0; }
+.board-page .settings-container { border-radius: 3px; box-shadow: var(--md-shadow); }
+.board-page .section-header { color: var(--md-blue); font-size: 13px; margin: 28px 0 14px; }
+.board-page .widget-card { border-radius: 3px; }
+.board-page .back-link { display: inline-block; margin-bottom: 14px; }
